@@ -201,6 +201,6 @@ describe('filter', () => {
   })
 })
 
-describe('property based (fast-check, optional)', () => {
+describe('property based', () => {
   it.todo('filter: result length <= input length, and every element satisfies the predicate')
 })
