@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import add from '../src/add.js'
 
+//TODO: bundle undefined/undocumented behavior tests together
+
 describe('add', () => {
   describe('documentation', () => {
     it('add(6, 4) is 10', () => {
