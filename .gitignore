@@ -1,2 +1,6 @@
 /node_modules/
 /coverage/
+
+
+#ignore local course files
+course/
