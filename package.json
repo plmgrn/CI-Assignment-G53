@@ -6,12 +6,15 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
+    "test:coverage": "npm run coverage",
+    "lint": "eslint src tests",
     "coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text --coverage.reportOnFailure"
   },
   "author": "",
   "license": "MIT",
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.0",
+    "eslint": "^10.16.0",
     "vitest": "^5.1.0"
   }
 }

@@ -61,6 +61,22 @@ at Tampere University.
 The repository only contains the source code that is under testing, `package.json` skeleton
 and LICENSE file.
 
+## Running locally
+
+Requires Node.js and npm.
+
+```sh
+npm ci
+npm test
+npm run test:coverage
+npm run lint
+```
+
+`npm run test:coverage` writes `coverage/lcov.info` and prints a text summary. The
+`.internal` helper files are excluded from coverage. Test commands exit with a
+non-zero status when tests fail.
+
+
 Source code folder contains a separate license file that must **NOT** be removed under any circumstances!
 Removing this license file directly violates terms and conditions of the software under testing.
 Individuals who remove or modify the license file will also carry the consequences.
