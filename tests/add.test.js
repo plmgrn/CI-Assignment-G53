@@ -1,163 +1,225 @@
 import { describe, expect, it } from 'vitest'
 import add from '../src/add.js'
+import reduce from '../src/reduce.js'
 
-//TODO: bundle undefined/undocumented behavior tests together
+/**
+ * Tests add's documented JSDoc contract and records observed, undocumented behavior.
+ * The JSDoc is the oracle for the documentation suite; observed results are the
+ * oracle for the explicitly non-contractual suite. No related issue numbers
+ * were found in the repository.
+ */
 
-describe('add', () => {
-  describe('documentation', () => {
-    it('add(6, 4) is 10', () => {
+const makeProducts = () => [
+  { name: 'Apple', price: 3.5 },
+  { name: 'Bread', price: 1.99 },
+]
+
+describe('[unit, real dependencies] add', () => {
+  describe('documentation (JSDoc contract)', () => {
+    it.each([
+      [3, 5, 8],
+      [6, 4, 10],
+    ])('returns the sum of %s and %s', (augend, addend, total) => {
+      expect(add(augend, addend)).toBe(total)
+    })
+
+    it.each([
+      [1.25, 2.5, 3.75],
+      [0.1, 0.2, 0.3],
+      [3.5, 1.99, 5.49],
+    ])('adds decimal values %s and %s', (augend, addend, total) => {
+      expect(add(augend, addend)).toBeCloseTo(total, 10)
+    })
+
+    it('returns 10 for the documentation example add(6, 4)', () => {
       expect(add(6, 4)).toBe(10)
-    })
-    it('returns the sum of two numbers', () => {
-      //todo add a loop to test multiple valid summing pairs
-      expect(add(3, 5)).toBe(8)
-    })
-    it('adds decimal values', () => {
-      //todo add a loop to test multiple valid decimal summing pairs
-      expect(add(1.25, 2.5)).toBe(3.75)
-    })
-    //undefined behavior
-    it('behaviour when one argument is undefined', () => {
-      expect(add(7, undefined)).toBe(7)
-      expect(add(undefined, 4)).toBe(4)
-    })
-    //undefined behavior
-    it('behaviour with two strings: concatenation or numeric sum', () => {
-      expect(add('6', '4')).toBe('64')
     })
   })
 
   describe('positive', () => {
-    it('two positive integers', () => {
-      expect(add(7, 3)).toBe(10)
-    })
-    it('two negative numbers', () => {
-      expect(add(-7, -3)).toBe(-10)
-    })
-    it('positive and negative number', () => {
-      expect(add(7, -3)).toBe(4)
-    })
-    it('number plus 0 returns the same number', () => {
-      expect(add(7, 0)).toBe(7)
+    it.each([
+      [7, 3, 10],
+      [7, 0, 7],
+    ])('adds %s and %s to get %s', (augend, addend, total) => {
+      expect(add(augend, addend)).toBe(total)
     })
   })
 
   describe('negative', () => {
-    it('NaN with a number gives NaN', () => {
+    it.each([
+      [-7, -3, -10],
+      [7, -3, 4],
+    ])('adds %s and %s to get %s', (augend, addend, total) => {
+      expect(add(augend, addend)).toBe(total)
+    })
+
+    it('returns NaN when adding NaN and a number', () => {
       expect(add(NaN, 3)).toBeNaN()
-    })
-    //undefined behavior
-    it('undefined and null arguments', () => {
-      expect(add(undefined, undefined)).toBe(0)
-      expect(add(undefined, null)).toBeNull()
-      expect(add(null, 3)).toBe(3)
-    })
-    //undefined behavior
-    it('string and number mixed', () => {
-      expect(add('6', 4)).toBe('64')
-      expect(add(6, '4')).toBe('64')
-    })
-    //undefined behavior
-    it('object / array arguments', () => {
-      expect(add({}, [])).toBeNaN()
-      expect(add([2], 3)).toBe(5)
     })
   })
 
   describe('equivalence classes', () => {
-    it('all integer pairs behave like integer addition', () => {
-      for (const [a, b] of [[-3, -2], [-3, 2], [0, 4], [2, 3]]) {
-        expect(add(a, b)).toBe(a + b)
-      }
-    })
-    //undefined behavior
-    it('numeric strings behave like numbers or concatenate', () => {
-      expect(add('2', '3')).toBe('23')
+    it.each([
+      [-3, -2],
+      [-3, 2],
+      [0, 4],
+      [2, 3],
+    ])('matches integer addition for %s and %s', (augend, addend) => {
+      expect(add(augend, addend)).toBe(augend + addend)
     })
   })
 
   describe('boundary values', () => {
-    it('0 + 0', () => {
-      expect(add(0, 0)).toBe(0)
+    it.each([
+      [0, 0, 0],
+      [Number.MAX_SAFE_INTEGER, 1, 9007199254740992],
+      [Number.MAX_SAFE_INTEGER, 2, 9007199254740992],
+      [Number.MIN_SAFE_INTEGER, -1, -9007199254740992],
+      [Number.MAX_VALUE, Number.MAX_VALUE, Infinity],
+      [-Number.MAX_VALUE, -Number.MAX_VALUE, -Infinity],
+      [Infinity, Infinity, Infinity],
+      [Infinity, -Infinity, NaN],
+    ])('adds boundary values %s and %s', (augend, addend, total) => {
+      expect(add(augend, addend)).toBe(total)
     })
-    it('Number.MAX_SAFE_INTEGER + 1', () => {
-      expect(add(Number.MAX_SAFE_INTEGER, 1)).toBe(9007199254740992)
+
+    it('returns negative zero when adding negative zeros', () => {
+      expect(Object.is(add(-0, -0), -0)).toBe(true)
     })
-    it('Number.MAX_VALUE + Number.MAX_VALUE gives Infinity', () => {
-      expect(add(Number.MAX_VALUE, Number.MAX_VALUE)).toBe(Infinity)
-    })
-    it('Infinity + -Infinity gives NaN', () => {
-      expect(add(Infinity, -Infinity)).toBeNaN()
-    })
-    it('0.1 + 0.2 uses toBeCloseTo(0.3, 10), not toBe(0.3)', () => {
+
+    it('0.1 + 0.2 is approximately 0.3 (floating point)', () => {
       expect(add(0.1, 0.2)).toBeCloseTo(0.3, 10)
     })
-    //undefined behavior
-    it('-0 + 0 sign of zero', () => {
+  })
+
+  describe('undocumented behaviour (current behaviour, not a requirement)', () => {
+    it.each([
+      [[], 0],
+      [[5], 5],
+      [[1, 2, 3], 3],
+    ])('returns the observed result for argument list #%#', (args, result) => {
+      expect(add(...args)).toBe(result)
+    })
+
+    it.each([
+      [7, undefined, 7],
+      [undefined, 4, 4],
+    ])('uses the observed result for %s and %s', (augend, addend, result) => {
+      expect(add(augend, addend)).toBe(result)
+    })
+
+    it('concatenates two strings instead of adding them', () => {
+      expect(add('6', '4')).toBe('64')
+    })
+
+    it.each([
+      [undefined, undefined, 0],
+      [undefined, null, null],
+      [null, undefined, null],
+      [null, null, 0],
+      [null, 3, 3],
+      [3, null, 3],
+    ])('returns the observed result for %s and %s', (augend, addend, result) => {
+      expect(add(augend, addend)).toBe(result)
+    })
+
+    it.each([
+      ['6', 4, '64'],
+      [6, '4', '64'],
+    ])('concatenates mixed string and number inputs %s and %s', (augend, addend, result) => {
+      expect(add(augend, addend)).toBe(result)
+    })
+
+    it('returns NaN for an object and an array', () => {
+      expect(add({}, [])).toBeNaN()
+    })
+
+    it('concatenates two numeric strings instead of adding them', () => {
+      expect(add('2', '3')).toBe('23')
+    })
+
+    it.each([
+      [true, 1, 2],
+      ['', 5, '5'],
+      ['a', 1, 'a1'],
+    ])('returns the observed result for %s and %s', (augend, addend, result) => {
+      expect(add(augend, addend)).toBe(result)
+    })
+
+    it('converts an array input without modifying it', () => {
+      const values = [2]
+      const before = [...values]
+
+      expect(add(values, 3)).toBe(5)
+      expect(values).toEqual(before)
+    })
+
+    it('returns positive zero when adding negative zero and positive zero', () => {
       expect(Object.is(add(-0, 0), -0)).toBe(false)
       expect(add(-0, 0)).toBe(0)
     })
-  })
 
-  describe('white box', () => {
-    it('branch: both arguments defined', () => {
-      expect(add(2, 3)).toBe(5)
+    it.each([
+      [NaN, undefined],
+      [NaN, NaN],
+    ])('returns NaN for %s and %s', (augend, addend) => {
+      expect(add(augend, addend)).toBeNaN()
     })
-    it('branch: only one argument undefined returns the other', () => {
-      expect(add(2, undefined)).toBe(2)
-      expect(add(undefined, 3)).toBe(3)
-    })
-    it('branch: both undefined returns default (0)', () => {
-      expect(add(undefined, undefined)).toBe(0)
-    })
-    it('branch: string involved vs number only', () => {
-      expect(add('2', 3)).toBe('23')
-      expect(add(2, 3)).toBe(5)
+
+    it('throws TypeError for BigInt operands (open behavior question)', () => {
+      // Should BigInt inputs be supported, or explicitly documented as invalid?
+      expect(() => add(1n, 2n)).toThrow(TypeError)
     })
   })
 
-  describe('isolation', () => {
-    it('toNumber / toString helpers real or stubbed, document the choice', () => {
-      // Uses the real conversion helpers through add.
-      expect(add(2, 3)).toBe(5)
-      expect(add('2', 3)).toBe('23')
-    })
-  })
-
-  describe('mutation guards', () => {
-    it('use asymmetric operands (7 and 3), so + replaced by - or * is caught', () => {
-      expect(add(7, 3)).toBe(10)
-    })
-    it('use operands where a + b differs from a * b and a - b (avoid 2 and 2)', () => {
-      expect(add(7, 3)).toBe(10)
-      expect(add(7, 3)).not.toBe(21)
-      expect(add(7, 3)).not.toBe(4)
-    })
-    it('assert argument order independence: add(a, b) equals add(b, a)', () => {
-      expect(add(7, 3)).toBe(add(3, 7))
-    })
-  })
-
-  describe('shop scenario 2.1.2', () => {
-    it('adds two prices with two decimals, e.g. 3.50 + 1.99 is 5.49 (toBeCloseTo)', () => {
-      expect(add(3.5, 1.99)).toBeCloseTo(5.49, 10)
-    })
-    it('adds many small prices one by one and compares with the expected total', () => {
-      const total = [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
-        .reduce((sum, price) => add(sum, price), 0)
-
-      expect(total).toBeCloseTo(1, 10)
+  describe('table-driven properties', () => {
+    it.each([
+      [-100, -10],
+      [-100, -1],
+      [-100, 0],
+      [-100, 1],
+      [-100, 10],
+      [-1, -10],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [-1, 10],
+      [0, -10],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [0, 10],
+      [1, -10],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [1, 10],
+      [2.5, -10],
+      [2.5, -1],
+      [2.5, 0],
+      [2.5, 1],
+      [2.5, 10],
+      [100, -10],
+      [100, -1],
+      [100, 0],
+      [100, 1],
+      [100, 10],
+    ])('is commutative and has identity/inverse for %s and %s', (a, b) => {
+      expect(add(a, b)).toBe(add(b, a))
+      expect(add(a, 0)).toBe(a)
+      expect(add(a, -a)).toBe(0)
     })
   })
 })
 
-describe('property based', () => {
-  it('add: commutative, and add(x, 0) equals x', () => {
-    for (const value of [-100, -1, 0, 1, 2.5, 100]) {
-      expect(add(value, 0)).toBe(value)
-      for (const other of [-10, -1, 0, 1, 10]) {
-        expect(add(value, other)).toBe(add(other, value))
-      }
-    }
+describe('[integration, real dependencies] shop scenario 2.1.2', () => {
+  it('sums makeProducts() prices using reduce and add', () => {
+    const total = reduce(makeProducts(), (sum, product) => add(sum, product.price), 0)
+
+    expect(total).toBeCloseTo(5.49, 10)
+  })
+
+  it('documents that 0.1 + 0.2 is not exactly 0.3 for float prices', () => {
+    expect(add(0.1, 0.2)).not.toBe(0.3)
   })
 })
