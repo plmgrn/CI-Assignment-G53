@@ -13,7 +13,7 @@ export function collectBugResults(report) {
   const bugResults = []
   for (const file of report.testResults) {
     for (const assertion of file.assertionResults || []) {
-      if (assertion.fullName.includes('[BUG]') || /\[BUG [^\]]+\]/.test(assertion.fullName)) {
+      if (assertion.fullName.includes('[BUG]') || /\[BUG: [^\]]+\]/.test(assertion.fullName)) {
         bugResults.push({ name: assertion.fullName, status: assertion.status })
       }
     }

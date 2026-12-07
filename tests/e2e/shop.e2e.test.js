@@ -66,7 +66,7 @@ describe('phase 1 end-to-end scenarios', () => {
       expect(Array.isArray(first.products)).toBe(true)
     })
 
-    it('searches exact Unicode text across null, duplicate, and incomplete catalogue records', () => {
+    it('[BUG: padded search results] searches exact Unicode text across null, duplicate, and incomplete catalogue records', () => {
       const query = 'e\u0301😀אב'
       const catalogue = [
         null,
@@ -119,7 +119,7 @@ describe('phase 1 end-to-end scenarios', () => {
       expect(pages.flatMap(result => result.products)).toEqual(catalogue)
     })
 
-    it('rejects a reversed price range before returning search results', () => {
+    it('[BUG: reversed price range] rejects a reversed price range before returning search results', () => {
       const result = searchProducts([
         null,
         { id: 'a', name: 'Apple', category: null, price: 1.25, quantity: -1 },
@@ -199,7 +199,7 @@ describe('phase 1 end-to-end scenarios', () => {
       }
     })
 
-    it('merges duplicate cart products and totals their quantities deterministically', () => {
+    it('[BUG: duplicate cart entries] merges duplicate cart products and totals their quantities deterministically', () => {
       const cart = createCart()
 
       expect(cart.add({ id: 'a', price: 1.25 }, 2).error).toBe(false)
@@ -279,7 +279,7 @@ describe('phase 1 end-to-end scenarios', () => {
       expect(catalogue.products).toEqual([])
     })
 
-    it('stores a comma-decimal price with absent optional product fields', () => {
+    it('[BUG: comma-decimal producer price] stores a comma-decimal price with absent optional product fields', () => {
       const catalogue = createProducerCatalogue()
       const result = catalogue.submit({
         name: 'apple pie',
