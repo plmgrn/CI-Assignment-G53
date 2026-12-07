@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 //the mock must exist before add.js is imported, so create it with vi.hoisted
 const { createMathOperationMock } = vi.hoisted(() => ({
@@ -7,18 +7,23 @@ const { createMathOperationMock } = vi.hoisted(() => ({
 }))
 
 //replace the real helper for every import of it in this file
-vi.mock('../src/.internal/createMathOperation.js', () => ({
+vi.mock('../../src/.internal/createMathOperation.js', () => ({
   default: createMathOperationMock,
 }))
 
-import add from '../src/add.js'
+import add from '../../src/add.js'
 
 //capture the call made while add.js was imported, so mock resets cannot erase it
 const [operator, defaultValue] = createMathOperationMock.mock.calls[0]
+const factoryCallCount = createMathOperationMock.mock.calls.length
 
 describe('[unit, isolated] add (createMathOperation stubbed)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
   it('creates its function with createMathOperation exactly once', () => {
-    expect(createMathOperationMock).toHaveBeenCalledTimes(1)
+    expect(factoryCallCount).toBe(1)
   })
 
   it('passes 0 as the default value for the helper', () => {
