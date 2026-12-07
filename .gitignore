@@ -1,5 +1,7 @@
 /node_modules/
 /coverage/
+/reports/junit/
+/known-bug-tests.json
 
 
 #ignore local course files
