@@ -13,7 +13,7 @@ describe('clamp', () => {
     expect(clamp(NaN, -5, 5)).toBeNaN()
   })
 
-  it('treats NaN lower and upper bounds as zero', () => {
+  it('[BUG: incorrect price clamping] treats NaN lower and upper bounds as zero', () => {
     expect(clamp(1, NaN, 5)).toBe(1)
     expect(clamp(1, -5, NaN)).toBe(0)
   })

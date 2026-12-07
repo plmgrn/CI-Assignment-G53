@@ -156,11 +156,11 @@ describe('clamp', () => {
       expect(clamp(NaN, -5, 5)).toBeNaN()
     })
 
-    it('leaves an in-range number unchanged when the lower bound is NaN', () => {
+    it('[BUG: incorrect price clamping] leaves an in-range number unchanged when the lower bound is NaN', () => {
       expect(clamp(3, NaN, 5)).toBe(3)
     })
 
-    it('clamps to zero when the upper bound is NaN', () => {
+    it('[BUG: incorrect price clamping] clamps to zero when the upper bound is NaN', () => {
       expect(clamp(3, -5, NaN)).toBe(0)
     })
 
@@ -168,11 +168,11 @@ describe('clamp', () => {
       expect(clamp(undefined, -5, 5)).toBeNaN()
     })
 
-    it('coerces a null number to zero', () => {
+    it('[BUG: incorrect price clamping] coerces a null number to zero', () => {
       expect(clamp(null, -5, 5)).toBe(0)
     })
 
-    it('coerces numeric strings before clamping', () => {
+    it('[BUG: incorrect price clamping] coerces numeric strings before clamping', () => {
       expect(clamp('2', '-5', '5')).toBe(2)
     })
 
@@ -184,7 +184,7 @@ describe('clamp', () => {
       expect(clamp(null, null, null)).toBe(0)
     })
 
-    it('uses the two-argument form as number and lower bound', () => {
+    it('[BUG: incorrect price clamping] uses the two-argument form as number and lower bound', () => {
       expect(clamp(5, 10)).toBe(10)
     })
 
@@ -192,15 +192,15 @@ describe('clamp', () => {
       expect(clamp()).toBeNaN()
     })
 
-    it('returns the lower bound when the bounds are reversed', () => {
+    it('[BUG: incorrect price clamping] returns the lower bound when the bounds are reversed', () => {
       expect(clamp(7, 10, -5)).toBe(10)
     })
 
-    it('coerces an empty array used as the number to zero', () => {
+    it('[BUG: incorrect price clamping] coerces an empty array used as the number to zero', () => {
       expect(clamp([], -5, 5)).toBe(0)
     })
 
-    it('coerces a one-element array used as the number to its numeric value', () => {
+    it('[BUG: incorrect price clamping] coerces a one-element array used as the number to its numeric value', () => {
       expect(clamp([2], -5, 5)).toBe(2)
     })
 
@@ -208,11 +208,11 @@ describe('clamp', () => {
       expect(clamp([1, 2], -5, 5)).toBeNaN()
     })
 
-    it('coerces a sparse array used as the number to zero', () => {
+    it('[BUG: incorrect price clamping] coerces a sparse array used as the number to zero', () => {
       expect(clamp(Array(1), -5, 5)).toBe(0)
     })
 
-    it('coerces a nested array used as the number to its numeric value', () => {
+    it('[BUG: incorrect price clamping] coerces a nested array used as the number to its numeric value', () => {
       expect(clamp([[2]], -5, 5)).toBe(2)
     })
 
@@ -220,7 +220,7 @@ describe('clamp', () => {
       expect(clamp({ 0: 2, length: 1 }, -5, 5)).toBeNaN()
     })
 
-    it('coerces an object with a numeric valueOf result to its numeric value', () => {
+    it('[BUG: incorrect price clamping] coerces an object with a numeric valueOf result to its numeric value', () => {
       expect(clamp({ valueOf: () => 2 }, -5, 5)).toBe(2)
     })
 
@@ -250,17 +250,17 @@ describe('clamp', () => {
       expect(number).toEqual([1, 2])
     })
 
-    it('produces the same result after an intervening call with different arguments', () => {
+    it('[BUG: incorrect price clamping] produces the same result after an intervening call with different arguments', () => {
       expect(clamp(7, 10, -5)).toBe(10)
       expect(clamp(2, -5, 5)).toBe(2)
       expect(clamp(7, 10, -5)).toBe(10)
     })
 
-    it('preserves negative zero within a symmetric range', () => {
+    it('[BUG: incorrect price clamping] preserves negative zero within a symmetric range', () => {
       expect(clamp(-0, -1, 1)).toBe(-0)
     })
 
-    it('returns negative zero when it is the upper bound', () => {
+    it('[BUG: incorrect price clamping] returns negative zero when it is the upper bound', () => {
       expect(clamp(1, -5, -0)).toBe(-0)
     })
 
@@ -272,7 +272,7 @@ describe('clamp', () => {
       expect(clamp([1, 1], -5, 5)).toBeNaN()
     })
 
-    it('leaves a frozen numeric-coercible object unchanged', () => {
+    it('[BUG: incorrect price clamping] leaves a frozen numeric-coercible object unchanged', () => {
       const number = Object.freeze({
         value: 2,
         valueOf() {
@@ -288,7 +288,7 @@ describe('clamp', () => {
       expect(clamp({ valueOf: () => ({}) }, -5, 5)).toBeNaN()
     })
 
-    it('returns the same observed output when the same input is clamped twice', () => {
+    it('[BUG: incorrect price clamping] returns the same observed output when the same input is clamped twice', () => {
       const firstResult = clamp(10, -5, 5)
 
       expect(firstResult).toBe(5)

@@ -21,7 +21,7 @@ describe('phase 1 end-to-end scenarios', () => {
       expect(result.error).toBe(false)
     })
 
-    it('returns an empty state without an error for a valid search with no matches', () => {
+    it('[BUG: no matching filter results][BUG: extra pagination entries] returns an empty state without an error for a valid search with no matches', () => {
       const result = searchProducts([
         { id: 'a', name: 'Apple', category: 'fruit', price: 1.25 },
         { id: 'b', name: 'Bread', category: 'bakery', price: 2.50 },

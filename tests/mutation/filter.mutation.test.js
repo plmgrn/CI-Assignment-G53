@@ -21,7 +21,7 @@ describe('filter', () => {
     expect(filter([1, 2], value => value === 1)).toEqual([1])
   })
 
-  it('returns an empty array when filtering null', () => {
+  it('[BUG: no matching filter results] returns an empty array when filtering null', () => {
     expect(filter(null, () => true)).toEqual([])
   })
 })
