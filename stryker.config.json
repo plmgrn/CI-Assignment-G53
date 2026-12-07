@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "testFiles": [
+    "tests/unit/*.test.js",
+    "tests/isolated/*.test.js",
+    "tests/ci/ci.config.test.js",
+    "tests/mutation/*.mutation.test.js"
+  ],
+  "mutate": [
+    "src/filter.js",
+    "src/reduce.js",
+    "src/toNumber.js",
+    "src/upperFirst.js",
+    "src/clamp.js",
+    "src/isEmpty.js",
+    "src/slice.js",
+    "src/chunk.js",
+    "src/add.js",
+    "src/get.js"
+  ],
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "thresholds": {
+    "high": 80,
+    "low": 66,
+    "break": 81.65
+  }
+}

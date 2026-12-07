@@ -8,11 +8,14 @@
     "test": "vitest run",
     "test:coverage": "npm run coverage",
     "lint": "eslint src tests",
-    "coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text --coverage.reportOnFailure"
+    "coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text --coverage.reportOnFailure",
+    "test:mutation": "stryker run"
   },
   "author": "",
   "license": "MIT",
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@vitest/coverage-v8": "^5.1.0",
     "eslint": "^10.16.0",
     "vitest": "^5.1.0"

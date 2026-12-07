@@ -1,5 +1,11 @@
 name: CI
-on: [push, pull_request]
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
 
 jobs:
   test:
@@ -9,12 +15,71 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
+          cache: npm
       - run: npm ci
       - run: npm run lint
-      - id: coverage
-        run: npm run test:coverage
+      - name: Unit and integration tests
+        run: npx vitest run --exclude 'tests/e2e/**' --testNamePattern '^(?!.*\[BUG).*$' --retry=1 --reporter=verbose
+      - name: E2E smoke tests
+        run: npx vitest run tests/e2e --testNamePattern '\[smoke\]' --retry=1 --reporter=verbose
+      - name: Full E2E suite on default branch
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: npx vitest run tests/e2e --testNamePattern '^(?!.*\[BUG).*$' --retry=1 --reporter=verbose
+      - name: Targeted utility coverage
+        id: coverage
+        run: npx vitest run --config vitest.ci.config.js --coverage --exclude 'tests/e2e/**' --testNamePattern '^(?!.*\[BUG).*$' --retry=1
       - uses: coverallsapp/github-action@v2
         if: ${{ !cancelled() && (steps.coverage.outcome == 'success' || steps.coverage.outcome == 'failure') }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           file: coverage/lcov.info
+
+  known-bugs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - name: Run known-bug tests as JSON
+        id: known-bug-tests
+        continue-on-error: true
+        run: npx vitest run --testNamePattern '\[BUG' --reporter=json --outputFile=known-bug-tests.json
+      - name: Reject stale known-bug tags and print failing names
+        if: always()
+        run: node tests/ci/check-bug-tags.js known-bug-tests.json
+
+  mutation-path-filter:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      affected: ${{ steps.paths.outputs.affected }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- src tests)" ]; then
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "affected=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  mutation:
+    needs: [mutation-path-filter]
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.mutation-path-filter.outputs.affected == 'true'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run test:mutation
