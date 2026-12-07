@@ -7,12 +7,21 @@ on:
     - cron: '0 6 * * 1'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Superseded runs on branches and PRs are cancelled; every commit on the default branch keeps its own run.
+concurrency:
+  group: ci-${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: lts/*
           cache: npm
@@ -20,46 +29,70 @@ jobs:
       - name: Lint
         id: lint
         continue-on-error: true
-        run: npm run lint
+        run: npm run lint -- --max-warnings 0
       - name: Unit and integration tests
         id: unit-integration
         continue-on-error: true
-        run: npx vitest run --exclude 'tests/e2e/**' --testNamePattern '^(?!.*\[BUG).*$' --retry=1 --reporter=verbose
+        run: npx vitest run --exclude 'tests/e2e/**' --testNamePattern '^(?!.*\[BUG).*$' --retry=1 --reporter=verbose --reporter=github-actions --reporter=junit --outputFile.junit=reports/junit/unit-integration.xml
       - name: E2E smoke tests
         id: e2e-smoke
         continue-on-error: true
-        run: npx vitest run tests/e2e --testNamePattern '\[smoke\]' --retry=1 --reporter=verbose
+        run: npx vitest run tests/e2e --testNamePattern '\[smoke\]' --retry=1 --reporter=verbose --reporter=github-actions --reporter=junit --outputFile.junit=reports/junit/e2e-smoke.xml
       - name: Full E2E suite on default branch
         id: e2e-full
         continue-on-error: true
         if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        run: npx vitest run tests/e2e --testNamePattern '^(?!.*\[BUG).*$' --retry=1 --reporter=verbose
+        run: npx vitest run tests/e2e --testNamePattern '^(?!.*\[BUG).*$' --retry=1 --reporter=verbose --reporter=github-actions --reporter=junit --outputFile.junit=reports/junit/e2e-full.xml
       - name: Targeted utility coverage
         id: coverage
         continue-on-error: true
-        run: npx vitest run --config vitest.ci.config.js --coverage --exclude 'tests/e2e/**' --testNamePattern '^(?!.*\[BUG).*$' --retry=1
+        run: npx vitest run --config vitest.ci.config.js --coverage --coverage.reportOnFailure --exclude 'tests/e2e/**' --testNamePattern '^(?!.*\[BUG).*$' --retry=1
+      - name: Upload JUnit test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: junit-reports
+          path: reports/junit/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload coverage report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-report
           path: coverage/
           if-no-files-found: warn
           retention-days: 30
-      - uses: coverallsapp/github-action@v2
-        if: ${{ !cancelled() && (steps.coverage.outcome == 'success' || steps.coverage.outcome == 'failure') }}
+      - uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        if: ${{ !cancelled() && hashFiles('coverage/lcov.info') != '' }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           file: coverage/lcov.info
+          fail-on-error: false
+      - name: Publish validation summary
+        if: always()
+        run: |
+          {
+            echo '### Validation results'
+            echo
+            echo '| Check | Outcome |'
+            echo '| --- | --- |'
+            echo '| Lint | ${{ steps.lint.outcome }} |'
+            echo '| Unit and integration tests | ${{ steps.unit-integration.outcome }} |'
+            echo '| E2E smoke tests | ${{ steps.e2e-smoke.outcome }} |'
+            echo '| Full E2E suite (default branch only) | ${{ steps.e2e-full.outcome }} |'
+            echo '| Targeted utility coverage (80% lines and branches per file) | ${{ steps.coverage.outcome }} |'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Fail job if validation failed
         if: always() && (steps.lint.outcome == 'failure' || steps.unit-integration.outcome == 'failure' || steps.e2e-smoke.outcome == 'failure' || steps.e2e-full.outcome == 'failure' || steps.coverage.outcome == 'failure')
         run: exit 1
 
   known-bugs:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: lts/*
           cache: npm
@@ -68,25 +101,26 @@ jobs:
         id: known-bug-tests
         continue-on-error: true
         run: npx vitest run --testNamePattern '\[BUG' --reporter=json --outputFile=known-bug-tests.json
-      - name: Upload known-bug test report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: known-bug-test-report
-          path: known-bug-tests.json
-          if-no-files-found: warn
-          retention-days: 30
       - name: Reject stale known-bug tags and print failing names
         if: always()
         run: node tests/ci/check-bug-tags.js known-bug-tests.json
+      - name: Upload known-bug report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: known-bug-report
+          path: known-bug-tests.json
+          if-no-files-found: warn
+          retention-days: 30
 
   mutation-path-filter:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       affected: ${{ steps.paths.outputs.affected }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - id: paths
@@ -94,7 +128,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ -n "$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- src tests)" ]; then
+          if [ -n "$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- src tests stryker.config.json vitest.config.js package.json package-lock.json)" ]; then
             echo "affected=true" >> "$GITHUB_OUTPUT"
           else
             echo "affected=false" >> "$GITHUB_OUTPUT"
@@ -104,9 +138,10 @@ jobs:
     needs: [mutation-path-filter]
     if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.mutation-path-filter.outputs.affected == 'true'))
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: lts/*
           cache: npm
@@ -114,7 +149,7 @@ jobs:
       - run: npm run test:mutation
       - name: Upload mutation report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mutation-report
           path: reports/mutation/
