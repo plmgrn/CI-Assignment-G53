@@ -38,6 +38,14 @@ jobs:
         id: coverage
         continue-on-error: true
         run: npx vitest run --config vitest.ci.config.js --coverage --exclude 'tests/e2e/**' --testNamePattern '^(?!.*\[BUG).*$' --retry=1
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          if-no-files-found: warn
+          retention-days: 30
       - uses: coverallsapp/github-action@v2
         if: ${{ !cancelled() && (steps.coverage.outcome == 'success' || steps.coverage.outcome == 'failure') }}
         with:
@@ -60,6 +68,14 @@ jobs:
         id: known-bug-tests
         continue-on-error: true
         run: npx vitest run --testNamePattern '\[BUG' --reporter=json --outputFile=known-bug-tests.json
+      - name: Upload known-bug test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: known-bug-test-report
+          path: known-bug-tests.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Reject stale known-bug tags and print failing names
         if: always()
         run: node tests/ci/check-bug-tags.js known-bug-tests.json
@@ -96,3 +112,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:mutation
+      - name: Upload mutation report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          if-no-files-found: warn
+          retention-days: 30
