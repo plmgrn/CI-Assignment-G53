@@ -30,6 +30,10 @@ jobs:
         id: lint
         continue-on-error: true
         run: npm run lint -- --max-warnings 0
+      - name: Module import smoke check
+        id: imports
+        continue-on-error: true
+        run: npm run check:imports
       - name: Unit and integration tests
         id: unit-integration
         continue-on-error: true
@@ -78,13 +82,14 @@ jobs:
             echo '| Check | Outcome |'
             echo '| --- | --- |'
             echo '| Lint | ${{ steps.lint.outcome }} |'
+            echo '| Module import smoke check | ${{ steps.imports.outcome }} |'
             echo '| Unit and integration tests | ${{ steps.unit-integration.outcome }} |'
             echo '| E2E smoke tests | ${{ steps.e2e-smoke.outcome }} |'
             echo '| Full E2E suite (default branch only) | ${{ steps.e2e-full.outcome }} |'
             echo '| Targeted utility coverage (80% lines and branches per file) | ${{ steps.coverage.outcome }} |'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Fail job if validation failed
-        if: always() && (steps.lint.outcome == 'failure' || steps.unit-integration.outcome == 'failure' || steps.e2e-smoke.outcome == 'failure' || steps.e2e-full.outcome == 'failure' || steps.coverage.outcome == 'failure')
+        if: always() && (steps.lint.outcome == 'failure' || steps.imports.outcome == 'failure' || steps.unit-integration.outcome == 'failure' || steps.e2e-smoke.outcome == 'failure' || steps.e2e-full.outcome == 'failure' || steps.coverage.outcome == 'failure')
         run: exit 1
 
   known-bugs:
