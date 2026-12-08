@@ -13,6 +13,16 @@ describe('clamp', () => {
     expect(clamp(NaN, -5, 5)).toBeNaN()
   })
 
+  it('treats a NaN lower bound as zero', () => {
+    // With every value zero the result is 0 under any bound ordering; a NaN lower bound left unchanged would yield NaN.
+    expect(clamp(0, NaN, 0)).toBe(0)
+  })
+
+  it('returns the lower bound when the bounds are inverted and the number is above both', () => {
+    // The number must be compared against the upper bound; replacing that comparison with a constant would return 0 here.
+    expect(clamp(10, 5, 0)).toBe(5)
+  })
+
   it('[BUG: incorrect price clamping] treats NaN lower and upper bounds as zero', () => {
     expect(clamp(1, NaN, 5)).toBe(1)
     expect(clamp(1, -5, NaN)).toBe(0)

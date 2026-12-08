@@ -20,4 +20,31 @@ describe('isEmpty', () => {
   ])('$label', ({ value, expected }) => {
     expect(isEmpty(value)).toBe(expected)
   })
+
+  it('treats an array as array-like even when its splice method is overwritten', () => {
+    const arrayWithoutSplice = []
+    arrayWithoutSplice.splice = undefined
+    // Arrays must be recognised by Array.isArray, not by duck-typing on splice; own keys must not make it nonempty.
+    expect(isEmpty(arrayWithoutSplice)).toBe(true)
+  })
+
+  it('uses the length of a sparse array rather than its own keys', () => {
+    // new Array(3) has no own index keys, but its length is 3, so it is nonempty.
+    expect(isEmpty(new Array(3))).toBe(false)
+  })
+
+  it.each([
+    { label: 'an empty typed array', value: new Uint8Array(0), expected: true },
+    { label: 'a populated typed array', value: new Uint8Array(2), expected: false },
+    { label: 'empty arguments', value: (function () { return arguments })(), expected: true },
+    { label: 'populated arguments', value: (function () { return arguments })(1), expected: false },
+    { label: 'undefined', value: undefined, expected: true },
+    { label: 'a number', value: 5, expected: true },
+    { label: 'a boolean', value: true, expected: true },
+    { label: 'a function', value: () => {}, expected: true },
+    { label: 'an empty prototype object', value: class Empty {}.prototype, expected: true },
+    { label: 'a prototype object with an own property', value: Object.assign(class Filled {}.prototype, { own: 1 }), expected: false },
+  ])('classifies $label', ({ value, expected }) => {
+    expect(isEmpty(value)).toBe(expected)
+  })
 })
